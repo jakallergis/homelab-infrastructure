@@ -12,7 +12,8 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 
 - `dns01` and `dns02`: applied, verified, idempotent, and the web UI login works.
 - adguardhome-sync (milestone 7) is deployed. Change only `dns01`: the sync overwrites `dns02` every
-  10 minutes. See `docs/runbooks/stacks.md`.
+  10 minutes, and it never copies `dns02` back. A change made on `dns02` while `dns01` is down is
+  lost when `dns01` returns, so make it on `dns01` too. See `docs/runbooks/stacks.md`.
 - Since 2026-11-11, the router's DHCP gives `192.168.0.31` and `192.168.0.32` as DNS. To undo it, set
   the router's DHCP DNS back to `192.168.0.1`.
 - Tailscale split DNS sends `lab.krikri.dev` to both servers (see `docs/runbooks/tailscale.md`). In
