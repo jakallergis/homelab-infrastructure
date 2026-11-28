@@ -33,7 +33,9 @@ services:
           - node.hostname == docker01
       labels:
         - traefik.enable=true
-        - traefik.http.routers.portainer.rule=Host(`portainer.lab.krikri.dev`)
+        # portainer.localhost: browsers send it to 127.0.0.1 and it is not under HSTS, so an SSH
+        # tunnel to port 18080 opens Portainer before the edge exists. See docs/runbooks/stacks.md.
+        - traefik.http.routers.portainer.rule=Host(`portainer.lab.krikri.dev`) || Host(`portainer.localhost`)
         - traefik.http.routers.portainer.entrypoints=web
         - traefik.http.services.portainer.loadbalancer.server.port=9000
 

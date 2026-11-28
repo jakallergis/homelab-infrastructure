@@ -21,7 +21,7 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 Read-only. Expect `failed=0` and `changed=0` on all nodes.
 
 ```sh
-ansible-playbook playbooks/verify.yml --ask-pass
+ansible-playbook playbooks/verify.yml --limit proxmox --ask-pass
 ```
 
 ## Change a host setting
@@ -33,7 +33,7 @@ you approved.
 ansible-playbook playbooks/site.yml --limit pve01 --check --diff --ask-pass
 ansible-playbook playbooks/site.yml --limit pve01 --diff --ask-pass
 ansible-playbook playbooks/site.yml --limit pve01 --check --ask-pass
-ansible-playbook playbooks/verify.yml --ask-pass
+ansible-playbook playbooks/verify.yml --limit proxmox --ask-pass
 ```
 
 The third command must show `changed=0`. Do the same for the next node only after these pass.

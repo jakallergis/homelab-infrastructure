@@ -25,7 +25,7 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 Read-only. Expect `failed=0` and `changed=0` on all nodes.
 
 ```sh
-ansible-playbook playbooks/verify.yml --ask-pass
+ansible-playbook playbooks/verify.yml --limit tailscale_routers --ask-pass
 ```
 
 This does not prove that the routes are approved. To prove that, use a device on the tailnet but off
@@ -38,7 +38,7 @@ The role stops if the run selects both routers. Always use `--limit`, and finish
 ```sh
 ansible-playbook playbooks/site.yml --limit pve02 --check --diff --ask-pass
 ansible-playbook playbooks/site.yml --limit pve02 --diff --ask-pass
-ansible-playbook playbooks/verify.yml --ask-pass
+ansible-playbook playbooks/verify.yml --limit tailscale_routers --ask-pass
 ```
 
 Do the same for `pve03` only after these pass.

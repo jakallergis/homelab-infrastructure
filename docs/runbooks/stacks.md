@@ -12,15 +12,19 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 ## Current state
 
 - All three stacks are deployed. On 2026-11-13, `verify.yml` passed and `docker service ls` showed
-  every service with all its replicas. The Portainer login and the first sync to `dns02` are not
-  checked yet.
+  every service with all its replicas.
+- The Portainer login works (2026-11-15). The sync to `dns02` works (2026-11-25).
+- Portainer shows no environment. The agents logged that no Portainer connected to them within 72
+  hours, so the `-H` flag did not create one. The cause is UNKNOWN.
+- `docker01` lost its network several times (2026-11-18, -20, -25), and its tasks started again.
+  `pve01` logs `NETDEV WATCHDOG` timeouts, which is the suspected cause (UNKNOWN until confirmed).
 
 ## The stacks
 
 | Stack | Runs | Reached at |
 |---|---|---|
 | `traefik` | 2 replicas, at most 1 per node, managers only | Port `18080` in host mode, only on the 2 nodes that run it. `/ping` answers 200 |
-| `portainer` | Server on `docker01` (data in volume `portainer_data`), agent on every node | `portainer.lab.krikri.dev` through Traefik |
+| `portainer` | Server on `docker01` (data in volume `portainer_data`), agent on every node | `portainer.lab.krikri.dev` and `portainer.localhost` through Traefik |
 | `adguardhome-sync` | 1 replica | Nothing. It copies `dns01` → `dns02` every 10 minutes |
 
 Versions are the image tags in each file. `make test` checks each file with `docker stack config`
@@ -72,22 +76,26 @@ name, on every port, and does not let you skip the certificate warning. Traefik'
 plain HTTP, so no browser can open `portainer.lab.krikri.dev` until the edge serves HTTPS
 (milestone 8). Tools that are not browsers (`curl`, Ansible) are not affected.
 
-Until then, open Portainer through an SSH tunnel to the container. This changes nothing on the
-hosts. Portainer runs on `docker01`.
+Until then, open Portainer through an SSH tunnel to Traefik. Traefik also accepts the name
+`portainer.localhost`. Browsers send every `*.localhost` name to `127.0.0.1` without `/etc/hosts`,
+and `.localhost` is not under HSTS. This changes nothing on the hosts.
 
-1. Find the container's address on `docker_gwbridge` (the bridge that connects Swarm containers to
-   their host). It is the address in the subnet that the command prints first:
+1. Find a node that runs Traefik. It prints `200`. Try `.22` and `.23` if `.21` fails:
+   `curl -s -o /dev/null -w '%{http_code}\n' http://192.168.0.21:18080/ping`
+2. On the machine that runs the browser, start the tunnel to that node and keep it open:
+   `ssh -N -L 18080:192.168.0.21:18080 john@192.168.0.21`
+3. In Chrome or Firefox, open `http://portainer.localhost:18080` and log in as `admin`. Stop the
+   tunnel with Ctrl+C.
 
-   ```sh
-   ssh -t john@192.168.0.21 'sudo docker network inspect docker_gwbridge --format "{{(index .IPAM.Config 0).Subnet}}"; sudo nsenter --net="$(sudo docker inspect --format "{{.NetworkSettings.SandboxKey}}" "$(sudo docker ps -q -f name=portainer_portainer)")" ip -4 -brief addr'
-   ```
+If Traefik is down, tunnel to the container instead. Its address on `docker_gwbridge` (the bridge
+that connects Swarm containers to their host) changes each time the container starts. It is the
+`172.18.` address that this command prints:
 
-2. On the machine that runs the browser, start the tunnel and keep it open. Put that address in
-   place of `172.18.0.X`:
-   `ssh -N -L 9000:172.18.0.X:9000 john@192.168.0.21`
-3. Open `http://localhost:9000` and log in as `admin`. Stop the tunnel with Ctrl+C.
+```sh
+ssh -t john@192.168.0.21 'sudo nsenter --net="$(sudo docker inspect --format "{{.NetworkSettings.SandboxKey}}" "$(sudo docker ps -q -f name=portainer_portainer)")" ip -4 -brief addr'
+```
 
-The address changes when the container starts again. Then do step 1 again.
+Then `ssh -N -L 9000:172.18.0.X:9000 john@192.168.0.21` and open `http://localhost:9000`.
 
 Check the Traefik route from the terminal (use a node that answers `/ping`). The page title must be
 Portainer:

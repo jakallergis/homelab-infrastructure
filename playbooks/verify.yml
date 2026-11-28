@@ -202,11 +202,14 @@
           - verify_ping.results | selectattr('status', 'equalto', 200) | list | length == 2
         quiet: true
 
-    - name: Ask for Portainer through Traefik
+    - name: Ask for Portainer through Traefik, by its lab name and by its tunnel name
       ansible.builtin.uri:
         url: http://{{ verify_traefik_node }}:18080/
         headers:
-          Host: portainer.{{ lab_domain }}
+          Host: "{{ item }}"
+      loop:
+        - portainer.{{ lab_domain }}
+        - portainer.localhost
       delegate_to: localhost
       become: false
       vars:
