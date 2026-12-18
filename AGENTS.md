@@ -81,7 +81,7 @@ has to scroll back.
 7. **Swarm stacks.** Traefik (2 replicas, HTTP entrypoint `:18080` in host mode, no ACME, trusts
    forwarded headers only from `.33`/`.34`), Portainer CE + agent, adguardhome-sync (`dns01` →
    `dns02`). One deploy path from the repo; pinned image tags. Deployed: `stacks/`,
-   `playbooks/stacks.yml`, checks in `verify.yml`. Portainer login and the sync work. Portainer has no environment yet. See `docs/runbooks/stacks.md`.
+   `playbooks/stacks.yml`, checks in `verify.yml`. Portainer login, the sync and the Portainer environment work. See `docs/runbooks/stacks.md`.
 8. **Edge pair.** Roles split by concern:
    - `edge_install`: packages; Keepalived masked.
    - `edge_tls`: Certbot + Cloudflare DNS-01, token from Vault, deploy hook, Let's Encrypt staging /
@@ -106,9 +106,8 @@ has to scroll back.
 Remove each item once it is answered.
 
 - NAS: address, protocol, free space (the NAS is not available yet).
-- Why `docker01` loses its network (`pve01` logs `NETDEV WATCHDOG` timeouts). Find the NIC and
-  driver first.
-- Why Portainer's `-H` flag created no environment.
+- Why `docker01` loses its network. `pve01` has a Realtek RTL8168 NIC (driver `r8169`) and logged
+  `NETDEV WATCHDOG` timeouts, but its journal starts at a boot on 2026-12-18 23:00.
 
 ## Accounts
 

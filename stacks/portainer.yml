@@ -16,9 +16,8 @@ services:
     image: portainer/portainer-ce:2.45.3
     # The password file is read only while Portainer has no admin user. After that, change the
     # password in the UI. Without it, Portainer locks itself 5 minutes after the first start.
-    command: >-
-      -H tcp://tasks.agent:9001 --tlsskipverify
-      --admin-password-file /run/secrets/portainer_admin_password
+    # The environment is added once in the UI (see docs/runbooks/stacks.md), not with -H.
+    command: --admin-password-file /run/secrets/portainer_admin_password
     volumes:
       - data:/data
     networks:

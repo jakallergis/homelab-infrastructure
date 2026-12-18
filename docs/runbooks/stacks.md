@@ -14,10 +14,11 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 - All three stacks are deployed. On 2026-11-13, `verify.yml` passed and `docker service ls` showed
   every service with all its replicas.
 - The Portainer login works (2026-11-15). The sync to `dns02` works (2026-11-25).
-- Portainer shows no environment. The agents logged that no Portainer connected to them within 72
-  hours, so the `-H` flag did not create one. The cause is UNKNOWN.
-- `docker01` lost its network several times (2026-11-18, -20, -25), and its tasks started again.
-  `pve01` logs `NETDEV WATCHDOG` timeouts, which is the suspected cause (UNKNOWN until confirmed).
+- The Portainer environment `primary` was added in the UI on 2026-12-19 (see below). The `-H` flag
+  never created it, and the cause is UNKNOWN. The flag is removed from the stack file.
+- `docker01` lost its network several times (2026-11-18, -20, -25, and later). Its tasks started
+  again, and one Traefik replica moved to another node. `pve01` has a Realtek RTL8168 NIC (driver
+  `r8169`), which is the suspected cause (UNKNOWN until confirmed).
 
 ## The stacks
 
@@ -42,6 +43,19 @@ playbook creates a Swarm secret with the same name from each one, only if it doe
 - `adguard_admin_password` must be the password whose hash is in `secrets/dns.yml`. AdGuard Home
   blocks a client for 15 minutes after 5 failed logins, so a wrong value blocks the sync.
 - Portainer reads its password only at the first start. After that, the UI owns it.
+
+## The Portainer environment
+
+Portainer reaches the Swarm through the agents. The environment is kept in the volume
+`portainer_data`, so add it again only if that volume is new or lost:
+
+1. Restart the agents first if they started more than 72 hours ago. An agent turns off its API when
+   no Portainer connects to it within 72 hours (the log says `no client was associated after the
+   timeout`). This is a live action that needs approval:
+   `ssh -t john@192.168.0.21 'sudo docker service update --force portainer_agent'`
+2. In Portainer: Environments → Add environment → Docker Swarm → Agent. Name `primary`, address
+   `tasks.agent:9001`. Do not run the agent deploy command that the page shows: the stack already
+   runs the agents.
 
 Create the file (it opens an editor; write the two lines `name: value`):
 
