@@ -106,8 +106,9 @@ has to scroll back.
 Remove each item once it is answered.
 
 - NAS: address, protocol, free space (the NAS is not available yet).
-- Why `docker01` loses its network. `pve01` has a Realtek RTL8168 NIC (driver `r8169`) and logged
-  `NETDEV WATCHDOG` timeouts, but its journal starts at a boot on 2026-12-18 23:00.
+- Why `docker01` loses its network. `pve01` has a Realtek RTL8168 NIC (driver `r8169`, ASPM L1
+  on) and hangs with `NETDEV WATCHDOG` timeouts until it is reset by hand. Its journal is persistent
+  and keeps the boots since 2026-10-31.
 
 ## Accounts
 
@@ -127,6 +128,8 @@ Remove each item once it is answered.
 ## Technical notes
 
 - Run Ansible from the repo root so `ansible.cfg` (inventory, `roles_path`) is picked up.
+- `journalctl -k` shows only the current boot, even with `--since`. To search older boots, use
+  `journalctl _TRANSPORT=kernel --since ...` or `journalctl -k -b -1`.
 - Password SSH with Ansible needs `sshpass` and `--ask-pass` / `--ask-become-pass`. Keep
   `host_key_checking` on: confirm each new guest's SSH host key fingerprint from the Proxmox console
   before the first connection.
