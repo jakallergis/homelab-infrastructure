@@ -60,8 +60,13 @@ export HOMELAB_PRIVATE_DIR=/media/VMPal/ansible-vault   # on the Ubuntu VM
 
 That folder holds `vault-pass` (the Vault password) and `tofu/` (the encrypted OpenTofu state). Only
 with explicit approval for that action. See `AGENTS.md`. This needs `sshpass` on the machine
-that runs Ansible, and that machine must already trust each host's SSH key. At the `BECOME password:` prompt, type `john`'s sudo password.
+that runs Ansible, and that machine must already trust each host's SSH key.
+
+`--ask-pass` asks once and sends the same password to every host. The Proxmox hosts log in as
+`root` and the guests as `john`, so check them in two runs. In the second run, both prompts take
+`john`'s password.
 
 ```sh
-ansible-playbook playbooks/verify.yml --ask-pass --ask-become-pass
+ansible-playbook playbooks/verify.yml --limit proxmox,dns --ask-pass
+ansible-playbook playbooks/verify.yml --limit swarm_managers --ask-pass --ask-become-pass
 ```
