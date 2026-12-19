@@ -106,9 +106,10 @@ has to scroll back.
 Remove each item once it is answered.
 
 - NAS: address, protocol, free space (the NAS is not available yet).
-- Why `docker01` loses its network. `pve01` has a Realtek RTL8168 NIC (driver `r8169`, ASPM L1
-  on) and hangs with `NETDEV WATCHDOG` timeouts until it is reset by hand. Its journal is persistent
-  and keeps the boots since 2026-10-31.
+- Why `docker01` loses its network. `pve01` has a Realtek RTL8168h NIC (driver `r8169`) that hangs
+  with `NETDEV WATCHDOG` timeouts until `pve01` is reset by hand. ASPM L1 is on, and the driver logs
+  `can't disable ASPM; OS doesn't have ASPM control`: the BIOS keeps ASPM control. Suspected fix:
+  ASPM off in the BIOS. Not yet known: the hardware of `pve02`/`pve03`.
 
 ## Accounts
 
