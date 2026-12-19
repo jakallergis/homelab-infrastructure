@@ -16,6 +16,38 @@ export PATH=$HOME/.cache/homelab-infrastructure/venv/bin:$PATH
 - Storage `local` allows `backup,import,iso,snippets,vztmpl`. This setting is cluster-wide. Before the
   role added `snippets`, it was `import,iso,backup,vztmpl`.
 
+## Network card hangs (`pve01`)
+
+All three nodes are Dell machines with the same Realtek RTL8168h NIC (driver `r8169`). `pve01` is a
+Dell OptiPlex 3080 with BIOS 2.28.1. Its NIC hangs every few days with `NETDEV WATCHDOG: transmit
+queue 0 timed out`, and only a hard reset brings it back. `docker01` loses its network at the same
+time. `pve02` and `pve03` logged no watchdog lines since 2026-11-01.
+
+The suspected cause is ASPM L1 (PCIe power saving). The driver tries to turn it off and fails, because
+the BIOS keeps ASPM control (`FADT indicates ASPM is unsupported, using BIOS configuration` and
+`can't disable ASPM; OS doesn't have ASPM control` at boot). So `pcie_aspm=off` does not help.
+
+- Stopgap, since 2026-12-19: ASPM turned off on the NIC with `setpci`. A reboot undoes it.
+- Fix, not done yet: turn off PCIe ASPM in `pve01`'s BIOS. Write down the old value here.
+
+Check after each boot. It must show `ASPM Disabled`:
+
+```sh
+ssh root@192.168.0.11 'lspci -vv -s 02:00.0 | grep LnkCtl:'
+```
+
+Search for new hangs (`journalctl -k` shows only the current boot):
+
+```sh
+ssh root@192.168.0.11 'journalctl --no-pager _TRANSPORT=kernel --since 2026-12-19 | grep -i "NETDEV WATCHDOG"'
+```
+
+The stopgap, to run again after a boot while the BIOS still has ASPM on:
+
+```sh
+ssh root@192.168.0.11 'setpci -s 02:00.0 CAP_EXP+0x10.w=0000:0003 && lspci -vv -s 02:00.0 | grep LnkCtl:'
+```
+
 ## Check health
 
 Read-only. Expect `failed=0` and `changed=0` on all nodes.

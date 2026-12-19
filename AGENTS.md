@@ -109,7 +109,8 @@ Remove each item once it is answered.
 - Why `docker01` loses its network. `pve01` has a Realtek RTL8168h NIC (driver `r8169`) that hangs
   with `NETDEV WATCHDOG` timeouts until `pve01` is reset by hand. ASPM L1 is on, and the driver logs
   `can't disable ASPM; OS doesn't have ASPM control`: the BIOS keeps ASPM control. Suspected fix:
-  ASPM off in the BIOS. Not yet known: the hardware of `pve02`/`pve03`.
+  ASPM off in the BIOS (a `setpci` stopgap is active until the next boot). `pve02`/`pve03` have the
+  same NIC but no watchdog lines. See `docs/runbooks/proxmox.md`.
 
 ## Accounts
 
