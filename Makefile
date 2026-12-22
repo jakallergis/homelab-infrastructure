@@ -36,7 +36,7 @@ ansible-lint: $(STAMP)
 	ansible-lint
 
 shellcheck: $(STAMP)
-	shellcheck tofu/run.sh
+	shellcheck tofu/run.sh roles/edge_tls/files/edge-haproxy-pem
 
 # The passphrase is a dummy: validate reads no state, and -backend=false skips the real state file.
 tofu:
@@ -45,7 +45,7 @@ tofu:
 	TF_DATA_DIR=$(CACHE)/tofu-check TF_VAR_state_passphrase=offline-check-only $(TOFU) -chdir=tofu validate
 
 test: $(STAMP)
-	$(PYTEST) tests/test_inventory.py tests/test_adguard.py tests/test_docker.py tests/test_stacks.py
+	$(PYTEST) tests/test_inventory.py tests/test_adguard.py tests/test_docker.py tests/test_stacks.py tests/test_edge.py
 
 secrets: $(STAMP)
 	$(PYTEST) tests/test_secrets.py

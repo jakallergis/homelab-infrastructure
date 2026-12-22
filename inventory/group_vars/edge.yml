@@ -1,0 +1,11 @@
+---
+# Certbot on each edge node gets its own certificate for these names. See docs/runbooks/edge.md.
+edge_cert_name: "{{ lab_domain }}"
+edge_cert_domains:
+  - "*.{{ lab_domain }}"
+# true: Let's Encrypt staging. Browsers do not trust its certificates, and its limits are high.
+# Set false only after the staging certificate works on both nodes. Production allows 5 certificates
+# a week for the same names, and each edge node counts.
+edge_acme_staging: true
+# The one file that HAProxy reads: the certificate chain and the private key together.
+edge_haproxy_pem: /etc/haproxy/certs/{{ lab_domain }}.pem

@@ -1,0 +1,94 @@
+---
+# Gets this node's own certificate for the lab names from Let's Encrypt, with a DNS-01 challenge in
+# Cloudflare, and keeps the HAProxy PEM file current. Certbot's timer renews the certificate.
+# A task, not vars_files: the syntax check in CI has no Vault password.
+- name: Read the Cloudflare tokens from Vault
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../secrets/edge.yml"
+  no_log: true
+
+- name: Create the Certbot directory
+  ansible.builtin.file:
+    path: /etc/letsencrypt
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Each node has its own token, so the token of one node can be revoked alone.
+- name: Write this node's Cloudflare token for Certbot
+  ansible.builtin.copy:
+    content: "dns_cloudflare_api_token = {{ cloudflare_api_tokens[inventory_hostname] }}\n"
+    dest: /etc/letsencrypt/cloudflare.ini
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Create the directory for the HAProxy PEM file
+  ansible.builtin.file:
+    path: "{{ edge_haproxy_pem | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the deploy hook that writes the HAProxy PEM file
+  ansible.builtin.copy:
+    src: edge-haproxy-pem
+    dest: /usr/local/sbin/edge-haproxy-pem
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Look for the renewal settings of the certificate
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/renewal/{{ edge_cert_name }}.conf
+  register: edge_tls_renewal_file
+
+- name: Read the renewal settings
+  ansible.builtin.slurp:
+    src: /etc/letsencrypt/renewal/{{ edge_cert_name }}.conf
+  register: edge_tls_renewal
+  when: edge_tls_renewal_file.stat.exists
+
+# Certbot runs only when there is no certificate, or when it came from the other server (staging or
+# production). Then --force-renewal replaces it, and --break-my-certs also allows going back to
+# staging. Without an email, Let's Encrypt sends nothing: verify.yml watches the expiry date.
+- name: Get the certificate
+  ansible.builtin.command:
+    argv: "{{ edge_tls_args + (['--force-renewal', '--break-my-certs'] if edge_tls_renewal_file.stat.exists else []) }}"
+  when: edge_tls_server_now != edge_tls_server
+  changed_when: true
+  vars:
+    edge_tls_server: >-
+      https://acme{{ '-staging' if edge_acme_staging else '' }}-v02.api.letsencrypt.org/directory
+    edge_tls_server_now: >-
+      {{ (edge_tls_renewal.content | b64decode
+          | regex_search('^server = (\S+)$', '\1', multiline=True) | default([''], true) | first)
+         if edge_tls_renewal_file.stat.exists else '' }}
+    edge_tls_args:
+      - certbot
+      - certonly
+      - --non-interactive
+      - --agree-tos
+      - --register-unsafely-without-email
+      - --server
+      - "{{ edge_tls_server }}"
+      - --dns-cloudflare
+      - --dns-cloudflare-credentials
+      - /etc/letsencrypt/cloudflare.ini
+      - --dns-cloudflare-propagation-seconds
+      - "30"
+      - --cert-name
+      - "{{ edge_cert_name }}"
+      - --domains
+      - "{{ edge_cert_domains | join(',') }}"
+      - --deploy-hook
+      - /usr/local/sbin/edge-haproxy-pem {{ edge_haproxy_pem }}
+
+- name: Start the renewal timer and start it at boot
+  ansible.builtin.systemd_service:
+    name: certbot.timer
+    state: started
+    enabled: true

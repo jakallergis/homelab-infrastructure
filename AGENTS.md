@@ -54,6 +54,8 @@ has to scroll back.
   `hashed_passwd`), API tokens, private keys, `/etc/letsencrypt` private files, Vault passwords or
   OpenTofu state containing secrets. Use `no_log: true` on Ansible tasks that handle secrets. Document
   where a secret lives and how to recover it, never its value.
+- **API tokens:** each consumer gets its own token with the smallest scope (for example one per
+  edge node), unless the provider allows only one.
 - No blanket `apt upgrade`, no destructive `qm`/`pct`/`pvecm` commands, no `tofu apply` that destroys
   or replaces a resource, and no service restarts on live hosts without approval.
 - Report honestly: show real command output when it matters, never claim something is healthy based
@@ -94,6 +96,7 @@ has to scroll back.
 
    Test each edge directly on its own IP before VRRP. Enable VRRP on `edge01`, verify, then `edge02`,
    then do a failover drill with approval.
+   8a coded (roles `edge_install`, `edge_tls`), not applied. See `docs/runbooks/edge.md`.
 9. **Home Assistant.** HAOS VM via OpenTofu, no USB passthrough for now (HAOS is on `pve02`, so a
    stick can be added there later). HAProxy route direct to `.20:8123`. Configure
    `use_x_forwarded_for` and `trusted_proxies` (`.33`, `.34`) in HA before testing through the edge.
@@ -105,7 +108,7 @@ has to scroll back.
 
 Remove each item once it is answered.
 
-- NAS: address, protocol, free space (the NAS is not available yet).
+- NAS: address, protocol, free space (the NAS has arrived but is not connected yet).
 - Why `docker01` loses its network. `pve01` has a Realtek RTL8168h NIC (driver `r8169`) that hangs
   with `NETDEV WATCHDOG` timeouts until `pve01` is reset by hand. ASPM L1 is on, and the driver logs
   `can't disable ASPM; OS doesn't have ASPM control`: the BIOS keeps ASPM control. Suspected fix:
@@ -115,7 +118,9 @@ Remove each item once it is answered.
 ## Accounts
 
 - Tailnet: `tail8b0eff.ts.net`.
-- A Cloudflare API token exists. It is not in this repo yet.
+- Cloudflare: one API token per edge node, `homelab-certbot-edge01` and `homelab-certbot-edge02`,
+  each with only Zone → DNS → Edit on `krikri.dev`, in `secrets/edge.yml`. The older tokens
+  `homelab-traefik-dns` and `homelab-certbot` were never used by this repo.
 - Tailscale login is manual. There is no auth key.
 - Private folder: `HOMELAB_PRIVATE_DIR` names it, outside the repo, so the repo works on any machine.
   It holds `vault-pass` and the encrypted OpenTofu state in `tofu/`. Keep machine paths out of the repo.

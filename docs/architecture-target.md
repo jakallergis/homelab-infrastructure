@@ -175,5 +175,6 @@ the LAN.
 
 ## Out of scope for now
 
-Media servers, cameras/NVR, monitoring stacks, shared or distributed storage, Kubernetes, and
+A dashboard at `lab.krikri.dev` (it needs the name in the certificate and a DNS rewrite: the
+wildcard covers neither). Media servers, cameras/NVR, monitoring stacks, shared or distributed storage, Kubernetes, and
 automatic Home Assistant failover. These come after the platform above is reproducible.

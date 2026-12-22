@@ -1,0 +1,22 @@
+---
+# Installs the edge services from Debian 13. Keepalived stays masked until VRRP is turned on (step
+# 8d), so it cannot take the floating IP before then. HAProxy runs with Debian's default
+# configuration, which has no listeners, until the real configuration exists (step 8b).
+# The package starts Keepalived when it is installed, so the mask comes first. A mask is this link.
+- name: Mask Keepalived before it is installed
+  ansible.builtin.file:
+    src: /dev/null
+    dest: /etc/systemd/system/keepalived.service
+    state: link
+
+# Not pinned: Debian's security updates must reach these packages.
+- name: Install HAProxy, Keepalived and Certbot with its Cloudflare plugin
+  ansible.builtin.apt:
+    name:
+      - haproxy
+      - keepalived
+      - certbot
+      - python3-certbot-dns-cloudflare
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false

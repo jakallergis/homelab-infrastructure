@@ -25,3 +25,11 @@
   become: true
   roles:
     - docker_host
+
+- name: Configure the edge nodes
+  hosts: edge
+  serial: 1
+  become: true
+  roles:
+    - edge_install
+    - edge_tls

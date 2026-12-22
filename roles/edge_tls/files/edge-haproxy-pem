@@ -1,0 +1,21 @@
+#!/bin/sh
+# Certbot deploy hook. Certbot runs it after it gets or renews the certificate, with
+# RENEWED_LINEAGE set to the certificate's live directory. It joins the chain and the private key
+# into the one file that HAProxy reads. Then it reloads HAProxy, but only if HAProxy accepts its
+# configuration with the new file. Installed by roles/edge_tls.
+# Usage: edge-haproxy-pem /etc/haproxy/certs/<name>.pem
+set -eu
+
+pem="$1"
+: "${RENEWED_LINEAGE:?Certbot sets RENEWED_LINEAGE}"
+
+umask 077
+mkdir -p "$(dirname "$pem")"
+cat "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" > "$pem.new"
+mv "$pem.new" "$pem"
+
+# set -e stops here if the check fails, so a broken configuration is never reloaded.
+haproxy -c -q -f /etc/haproxy/haproxy.cfg
+if systemctl is-active --quiet haproxy; then
+    systemctl reload haproxy
+fi
